@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vdl-proc-semistructured"
+version = "0.1.0"
+description = "Independent semi-structured data processor (JSON/XML/Logs) — Phase 1 priority"
+requires-python = ">=3.11"
+dependencies = ["vdl-core>=0.1.0"]
+
+[project.entry-points."vdl.processors"]
+semi_structured = "vdl_proc_semistructured:SemiStructuredProcessor"

@@ -1,0 +1,58 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+.eggs/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+env/
+.conda/
+
+# Environment & Secrets (NEVER commit real credentials)
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+secrets/
+
+# Local prototype data & runtime volumes
+data/
+local_lake/
+minio_data/
+qdrant_storage/
+postgres_data/
+airflow_home/
+logs/
+*.log
+
+# Node / React (Phase 1+)
+node_modules/
+apps/web-ui/dist/
+.vite/
+
+# Terraform (Phase 2+)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+
+# IDEs & OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*.docx

@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vdl-proc-text"
+version = "0.1.0"
+description = "Independent text/document processor skeleton (PDF/DOCX/MD/TXT)"
+requires-python = ">=3.11"
+dependencies = ["vdl-core>=0.1.0"]
+
+[project.entry-points."vdl.processors"]
+text = "vdl_proc_text:TextProcessor"

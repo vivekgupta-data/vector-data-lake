@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vdl-proc-structured"
+version = "0.1.0"
+description = "Independent structured data processor (SQL/CSV/Parquet) — Phase 1 priority"
+requires-python = ">=3.11"
+dependencies = ["vdl-core>=0.1.0"]
+
+[project.entry-points."vdl.processors"]
+structured = "vdl_proc_structured:StructuredProcessor"
