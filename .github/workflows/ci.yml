@@ -24,10 +24,10 @@ jobs:
           pip install -e ".[dev]"
 
       - name: Lint (ruff)
-        run: ruff check packages tests
+        run: ruff check packages lakehouse orchestration services tests
 
       - name: Type check (mypy)
         run: mypy packages/core
 
-      - name: Run unit & contract tests
+      - name: Run Phase 0 & Phase 1 tests
         run: pytest

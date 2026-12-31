@@ -6,6 +6,10 @@ requires-python = ">=3.11"
 readme = "README.md"
 dependencies = [
     "pydantic>=2.6,<3.0",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "qdrant-client>=1.9",
+    "python-multipart>=0.0.9",
 ]
 
 [project.optional-dependencies]
@@ -13,9 +17,7 @@ dev = [
     "pytest>=8.0",
     "ruff>=0.4",
     "mypy>=1.10",
-]
-qdrant = [
-    "qdrant-client>=1.9",
+    "httpx>=0.27",
 ]
 azure = [
     # Populated in Phase 2a (ADLS Gen2, Databricks, Azure OpenAI, Key Vault)
@@ -33,6 +35,7 @@ spark = [
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = [
+    ".",
     "packages/core",
     "packages/adapters/storage/vdl_storage_local",
     "packages/adapters/compute/vdl_compute_local",

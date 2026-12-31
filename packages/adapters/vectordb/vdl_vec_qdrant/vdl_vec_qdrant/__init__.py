@@ -3,9 +3,18 @@
 from __future__ import annotations
 
 import math
+import uuid
 from typing import Any
 
 from vdl_core.models import ScoredChunk, VectorRecord
+
+
+def _to_qdrant_id(chunk_id: str) -> str:
+    """Convert 64-char SHA-256 chunk_id deterministically into a valid UUID string for Qdrant."""
+    cleaned = chunk_id.replace("-", "")
+    if len(cleaned) >= 32:
+        return str(uuid.UUID(cleaned[:32]))
+    return str(uuid.uuid5(uuid.NAMESPACE_URL, chunk_id))
 
 
 def _cosine_similarity(a: list[float], b: list[float]) -> float:
@@ -140,7 +149,7 @@ class QdrantVectorDBAdapter:
 
         points = [
             PointStruct(
-                id=rec.chunk_id,
+                id=_to_qdrant_id(rec.chunk_id),
                 vector=rec.vector,
                 payload={
                     "chunk_id": rec.chunk_id,
@@ -163,7 +172,10 @@ class QdrantVectorDBAdapter:
     ) -> None:
         if chunk_ids:
             self._client.set_payload(
-                collection_name=namespace, payload=metadata, points=chunk_ids, wait=True
+                collection_name=namespace,
+                payload=metadata,
+                points=[_to_qdrant_id(cid) for cid in chunk_ids],
+                wait=True,
             )
 
     def delete(self, namespace: str, chunk_ids: list[str]) -> None:
@@ -172,7 +184,7 @@ class QdrantVectorDBAdapter:
         if chunk_ids:
             self._client.delete(
                 collection_name=namespace,
-                points_selector=PointIdsList(points=chunk_ids),
+                points_selector=PointIdsList(points=[_to_qdrant_id(cid) for cid in chunk_ids]),
                 wait=True,
             )
 
@@ -194,15 +206,15 @@ class QdrantVectorDBAdapter:
             else:
                 must.append(FieldCondition(key=key, match=MatchValue(value=value)))
 
-        hits = self._client.search(
+        response = self._client.query_points(
             collection_name=namespace,
-            query_vector=query_vec,
+            query=query_vec,
             query_filter=Filter(must=must),
             limit=top_k,
             with_payload=True,
         )
         results: list[ScoredChunk] = []
-        for hit in hits:
+        for hit in response.points:
             payload = dict(hit.payload or {})
             results.append(
                 ScoredChunk(

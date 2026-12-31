@@ -2,7 +2,7 @@
 
 A **cloud-agnostic, multi-tenant multimodal data lake and AI agent platform** built on open-format **Delta Lake**, **Apache Airflow**, **PySpark / Python**, **FastAPI**, and **React**.
 
-> **Current Stage:** **Phase 0 — Foundation** (scaffolding, contracts, schemas, deterministic hashing, local/Qdrant adapters, Azure-first adapter skeletons, 5 isolated multimodal processor skeletons, lightweight Docker stack, and contract tests).
+> **Current Stage:** **Phase 1 — Vertical Slice MVP** (lightweight Structured & Semi-Structured processors, Bronze → Silver MERGE → Gold MERGE+CDF with orphan cleanup, Qdrant baseline sync, Airflow 6-stage Dynamic DAG Factory, FastAPI Control Plane & Agent Serving APIs, and React + TypeScript UI).
 
 ---
 
