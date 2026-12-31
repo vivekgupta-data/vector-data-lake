@@ -1,5 +1,5 @@
 $ErrorActionPreference = "Stop"
-Write-Host "=== Unified Vector Data Lake — Phase 0 Verification ===" -ForegroundColor Cyan
+Write-Host "=== Unified Vector Data Lake -- Phase 0 Verification ===" -ForegroundColor Cyan
 
 if (Get-Command ruff -ErrorAction SilentlyContinue) {
     Write-Host "[1/3] Running ruff lint..." -ForegroundColor Yellow

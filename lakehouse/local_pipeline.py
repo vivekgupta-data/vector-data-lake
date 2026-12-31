@@ -743,3 +743,84 @@ class LocalMedallionEngine:
                 (tenant_id,),
             ).fetchone()
             return int(row["cnt"])
+
+    def get_lakehouse_summary(self, tenant_id: str) -> dict[str, Any]:
+        """Return live Medallion layer counts, CDF commit watermark, and sync checkpoints."""
+        with self._connect() as conn:
+            bronze = conn.execute(
+                "SELECT COUNT(*) AS c FROM bronze_assets WHERE tenant_id = ?", (tenant_id,)
+            ).fetchone()["c"]
+            silver_active = conn.execute(
+                "SELECT COUNT(*) AS c FROM silver_documents WHERE tenant_id = ? AND is_deleted = 0",
+                (tenant_id,),
+            ).fetchone()["c"]
+            silver_deleted = conn.execute(
+                "SELECT COUNT(*) AS c FROM silver_documents WHERE tenant_id = ? AND is_deleted = 1",
+                (tenant_id,),
+            ).fetchone()["c"]
+            gold_chunks = conn.execute(
+                "SELECT COUNT(*) AS c FROM gold_chunks WHERE tenant_id = ?", (tenant_id,)
+            ).fetchone()["c"]
+            cdf_events = conn.execute(
+                "SELECT COUNT(*) AS c, COALESCE(MAX(commit_version), 0) AS max_v "
+                "FROM gold_cdf_log WHERE tenant_id = ?",
+                (tenant_id,),
+            ).fetchone()
+            sync_rows = conn.execute(
+                "SELECT * FROM vector_sync_state WHERE tenant_id = ? ORDER BY synced_at DESC",
+                (tenant_id,),
+            ).fetchall()
+            return {
+                "tenant_id": tenant_id,
+                "bronze_assets": int(bronze),
+                "silver_active_docs": int(silver_active),
+                "silver_deleted_docs": int(silver_deleted),
+                "gold_chunks": int(gold_chunks),
+                "cdf_events": int(cdf_events["c"]),
+                "latest_cdf_version": int(cdf_events["max_v"]),
+                "sync_states": [dict(r) for r in sync_rows],
+            }
+
+    def list_gold_chunks(
+        self, tenant_id: str, search: str = "", limit: int = 50
+    ) -> list[dict[str, Any]]:
+        """Browse active Gold chunks with optional text filter for the UI explorer."""
+        with self._connect() as conn:
+            if search.strip():
+                like = f"%{search.strip()}%"
+                rows = conn.execute(
+                    """
+                    SELECT chunk_id, doc_id, modality, chunk_index, chunk_text, chunk_hash,
+                           cite_ref, acl_tags_json, embed_model, updated_at
+                    FROM gold_chunks
+                    WHERE tenant_id = ? AND (chunk_text LIKE ? OR cite_ref LIKE ?)
+                    ORDER BY updated_at DESC LIMIT ?
+                    """,
+                    (tenant_id, like, like, limit),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    """
+                    SELECT chunk_id, doc_id, modality, chunk_index, chunk_text, chunk_hash,
+                           cite_ref, acl_tags_json, embed_model, updated_at
+                    FROM gold_chunks
+                    WHERE tenant_id = ?
+                    ORDER BY updated_at DESC LIMIT ?
+                    """,
+                    (tenant_id, limit),
+                ).fetchall()
+            return [
+                {
+                    "chunk_id": r["chunk_id"],
+                    "doc_id": r["doc_id"],
+                    "modality": r["modality"],
+                    "chunk_index": r["chunk_index"],
+                    "chunk_text": r["chunk_text"],
+                    "chunk_hash": r["chunk_hash"],
+                    "cite_ref": r["cite_ref"],
+                    "acl_tags": json.loads(r["acl_tags_json"]),
+                    "embed_model": r["embed_model"],
+                    "updated_at": r["updated_at"],
+                }
+                for r in rows
+            ]

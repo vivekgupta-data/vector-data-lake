@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 import uuid
 from typing import Any
 
@@ -279,6 +280,75 @@ def blue_green_reindex(tenant_id: str, body: ReindexRequest, request: Request) -
         "target_namespace": body.target_namespace,
         "chunks_reindexed": reindexed,
         "agents_rebound": body.bind_agents,
+    }
+
+
+@router.get("/tenants/{tenant_id}/lakehouse/stats")
+def lakehouse_stats(tenant_id: str, request: Request) -> dict[str, Any]:
+    rt = _rt(request)
+    tenant = _require_tenant(rt, tenant_id)
+    summary = rt.engine.get_lakehouse_summary(tenant_id)
+    summary["active_namespace"] = tenant.resolved_namespace()
+    summary["providers"] = {
+        "storage": tenant.storage_provider,
+        "compute": tenant.compute_provider,
+        "vectordb": tenant.vectordb_provider,
+        "llm": tenant.llm_provider,
+        "secrets": tenant.secrets_provider,
+    }
+    return summary
+
+
+@router.get("/tenants/{tenant_id}/lakehouse/chunks")
+def lakehouse_chunks(
+    tenant_id: str, request: Request, q: str = "", limit: int = 50
+) -> dict[str, Any]:
+    rt = _rt(request)
+    _require_tenant(rt, tenant_id)
+    chunks = rt.engine.list_gold_chunks(tenant_id, search=q, limit=min(max(limit, 1), 200))
+    return {"tenant_id": tenant_id, "count": len(chunks), "chunks": chunks}
+
+
+@router.post("/tenants/{tenant_id}/test-connection")
+def test_tenant_connections(tenant_id: str, request: Request) -> dict[str, Any]:
+    """Validate & probe all 5 cloud-agnostic adapters configured for a tenant."""
+    rt = _rt(request)
+    tenant = _require_tenant(rt, tenant_id)
+    checks: dict[str, Any] = {}
+    bindings = [
+        ("storage", tenant.storage_provider, rt.registry.get_storage),
+        ("compute", tenant.compute_provider, rt.registry.get_compute),
+        ("vectordb", tenant.vectordb_provider, rt.registry.get_vectordb),
+        ("llm", tenant.llm_provider, rt.registry.get_llm),
+        ("secrets", tenant.secrets_provider, rt.registry.get_secrets),
+    ]
+    for category, provider_name, getter in bindings:
+        t0 = time.perf_counter()
+        try:
+            adapter = getter(tenant)
+            if hasattr(adapter, "health_check"):
+                res = adapter.health_check()
+            else:
+                res = {
+                    "provider": provider_name,
+                    "mode": "local_ready",
+                    "ok": True,
+                    "message": f"{adapter.__class__.__name__} initialized cleanly.",
+                }
+            if category == "storage" and hasattr(adapter, "spark_delta_options"):
+                res["sample_uri"] = adapter.to_uri(tenant_id, "gold/gold_chunks")
+                res["delta_options_count"] = len(adapter.spark_delta_options())
+        except Exception as exc:
+            res = {"provider": provider_name, "mode": "error", "ok": False, "message": str(exc)}
+        res["latency_ms"] = max(int((time.perf_counter() - t0) * 1000), 1)
+        checks[category] = res
+
+    overall_ok = all(item.get("ok", False) for item in checks.values())
+    return {
+        "tenant_id": tenant_id,
+        "tenancy_tier": tenant.tenancy_tier.value,
+        "overall_ok": overall_ok,
+        "checks": checks,
     }
 
 

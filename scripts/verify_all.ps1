@@ -1,5 +1,5 @@
 $ErrorActionPreference = "Stop"
-Write-Host "=== Unified Vector Data Lake — Phase 0 + Phase 1 Verification ===" -ForegroundColor Cyan
+Write-Host "=== Unified Vector Data Lake -- Full Verification (Phase 0 + 1 + 2) ===" -ForegroundColor Cyan
 
 if (Get-Command ruff -ErrorAction SilentlyContinue) {
     Write-Host "[1/3] Running ruff lint..." -ForegroundColor Yellow
@@ -15,8 +15,8 @@ if (Get-Command mypy -ErrorAction SilentlyContinue) {
     Write-Host "[2/3] mypy not installed (skipping optional type check)" -ForegroundColor DarkGray
 }
 
-Write-Host "[3/3] Running unit, contract & Phase 1 integration tests..." -ForegroundColor Yellow
+Write-Host "[3/3] Running unit, contract and integration tests..." -ForegroundColor Yellow
 python -m unittest discover -s tests -p "test_*.py" -v
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-Write-Host "`nAll Phase 0 + Phase 1 tests passed!" -ForegroundColor Green
+Write-Host "`nAll Phase 0, 1, and 2 tests passed!" -ForegroundColor Green

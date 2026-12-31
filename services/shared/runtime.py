@@ -24,15 +24,19 @@ import vdl_proc_video  # noqa: F401
 
 from lakehouse.local_pipeline import LocalMedallionEngine
 from vdl_compute_databricks import DatabricksComputeAdapter
+from vdl_compute_glue import GlueComputeAdapter
 from vdl_compute_local import LocalComputeAdapter
 from vdl_core.factory import AdapterRegistry
 from vdl_core.models import Modality, TenantConfig
 from vdl_llm_azure_openai import AzureOpenAIAdapter
+from vdl_llm_bedrock import BedrockLLMAdapter
 from vdl_llm_mock import MockLLMEmbedAdapter
 from vdl_secrets_azure_kv import AzureKeyVaultSecretsAdapter
 from vdl_secrets_local import LocalSecretsAdapter
 from vdl_storage_adls import ADLSStorageAdapter
 from vdl_storage_local import LocalStorageAdapter
+from vdl_storage_s3 import S3StorageAdapter
+from vdl_vec_azure_search import AzureAISearchAdapter
 from vdl_vec_qdrant import InMemoryVectorDBAdapter, QdrantVectorDBAdapter
 
 
@@ -287,6 +291,15 @@ class PlatformRuntime:
             lambda t: ADLSStorageAdapter(
                 storage_account=str(t.provider_options.get("storage_account", "vdlacct")),
                 container=str(t.provider_options.get("container", "vdl-lake")),
+                sas_token=t.provider_options.get("adls_sas_token"),
+            ),
+        )
+        self.registry.register(
+            "storage",
+            "s3",
+            lambda t: S3StorageAdapter(
+                bucket=str(t.provider_options.get("s3_bucket", "vdl-lake")),
+                region=str(t.provider_options.get("aws_region", "us-east-1")),
             ),
         )
         self.registry.register("compute", "local", lambda t: self._compute_local)
@@ -296,10 +309,30 @@ class PlatformRuntime:
             lambda t: DatabricksComputeAdapter(
                 host=str(t.provider_options.get("databricks_host", "")),
                 token_secret_ref=str(t.provider_options.get("databricks_token_ref", "")),
+                token=t.provider_options.get("databricks_token"),
+                secrets=self._secrets_local,
+            ),
+        )
+        self.registry.register(
+            "compute",
+            "glue",
+            lambda t: GlueComputeAdapter(
+                region=str(t.provider_options.get("aws_region", "us-east-1")),
+                role_arn=str(t.provider_options.get("glue_role_arn", "")),
             ),
         )
         self.registry.register("vectordb", "qdrant", lambda t: self._qdrant_adapter)
         self.registry.register("vectordb", "inmemory", lambda t: self._inmemory_vec)
+        self.registry.register(
+            "vectordb",
+            "azure_search",
+            lambda t: AzureAISearchAdapter(
+                endpoint=str(t.provider_options.get("azure_search_endpoint", "")),
+                api_key_secret_ref=str(t.provider_options.get("azure_search_key_ref", "")),
+                api_key=t.provider_options.get("azure_search_key"),
+                secrets=self._secrets_local,
+            ),
+        )
         self.registry.register("llm", "mock", lambda t: self._llm_mock)
         self.registry.register(
             "llm",
@@ -307,6 +340,15 @@ class PlatformRuntime:
             lambda t: AzureOpenAIAdapter(
                 endpoint=str(t.provider_options.get("azure_openai_endpoint", "")),
                 api_key_secret_ref=str(t.provider_options.get("azure_openai_key_ref", "")),
+                api_key=t.provider_options.get("azure_openai_key"),
+                secrets=self._secrets_local,
+            ),
+        )
+        self.registry.register(
+            "llm",
+            "bedrock",
+            lambda t: BedrockLLMAdapter(
+                region=str(t.provider_options.get("aws_region", "us-east-1")),
             ),
         )
         self.registry.register("secrets", "local", lambda t: self._secrets_local)
